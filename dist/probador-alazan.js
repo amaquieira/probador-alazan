@@ -1,4 +1,4 @@
-/*! Probador Alazán v0.1.7 · Espacio Alazán · módulo independiente para fichas Rancho Grande (Tiendanube, tema Río) */
+/*! Probador Alazán v0.1.8 · Espacio Alazán · módulo independiente para fichas Rancho Grande (Tiendanube, tema Río) */
 (function(w,d){"use strict";
 if(w.__PA_LOADED)return;w.__PA_LOADED=true;
 /* Motor del Probador Alazán · copia textual del prototipo aprobado (ver orig/engine_original.js).
@@ -41,7 +41,7 @@ function parse(v){v=String(v).trim().replace(",",".");if(v==="")return {e:"vacio
 return {evaluar:evaluar,siguienteMasHolgado:siguienteMasHolgado,parse:parse,fila:fila,idxTalle:idxTalle,FAMILIA:FAMILIA};
 }
 /* ===== Probador Alazán · interfaz e integración con la ficha de Tiendanube (tema Río) ===== */
-var VERSION="0.1.7";
+var VERSION="0.1.8";
 var DEFAULTS={
   enabled:true,
   calculo:true,                 /* false = solo guía (tabla + a medida por WhatsApp), sin cálculo de talle */
@@ -444,14 +444,14 @@ function agregarNativo(t,marcado,v){
     try{P.grupo.el.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}
     toast(marcado?"El talle "+t+" quedó marcado, pero no se pudo agregar desde acá. Usá el botón de compra de la ficha.":"Elegí el talle "+t+" en el selector de la ficha.");return;}
   var q=P.form.querySelector('input[name="quantity"]');if(q&&q.value!=="1"){q.value="1";}
-  var antes=cantCarrito(),listo=false,t0=Date.now(),nativoAntes=avisoNativoVisible();
+  var antes=cantCarrito(),listo=false,t0=Date.now(),vig=vigilarNativo();
   var fin=function(res){if(listo)return;listo=true;w.removeEventListener("pagehide",alSalir);clearInterval(iv);liberarPick();
     /* v0.1.6 · solo "ok" (contador del carrito subió en la misma página) es éxito; "navega" ya no se da por bueno */
     push("probador_cart_submit",{pa_talle:t,pa_ok:res==="ok",pa_motivo:res==="navega"?"navega_sin_confirmar":res});
-    /* v0.1.7 · con el carrito rápido del tema, Tiendanube ya muestra su aviso de agregado: el probador no repite el éxito.
-       Si el aviso nativo no aparece (o ya estaba visible antes del clic), se mantiene el aviso propio. */
-    if(res==="ok")exitoSinDuplicar(t,nativoAntes);
-    else if(res!=="navega")toast("No pudimos confirmar que se haya agregado. Revisá el carrito o usá el botón de compra de la ficha.",true);};
+    /* v0.1.8 · con el carrito rápido, la confirmación es la de Tiendanube: el probador solo muestra la suya si el tema
+       no tiene aviso nativo, o si no apareció ni se renovó ningún aviso nativo después de este clic. */
+    if(res==="ok")exitoSinDuplicar(t,vig);
+    else{vig.fin();if(res!=="navega")toast("No pudimos confirmar que se haya agregado. Revisá el carrito o usá el botón de compra de la ficha.",true);}};
   var alSalir=function(){fin("navega");};
   w.addEventListener("pagehide",alSalir);
   var iv=setInterval(function(){var n=cantCarrito();if(antes>=0&&n>antes)fin("ok");else if(Date.now()-t0>10000)fin("sin_confirmacion");},300);
@@ -466,12 +466,41 @@ function avisoNativoVisible(){try{
   var it=d.querySelectorAll(".js-cart-notification-item");for(var j=0;j<it.length;j++){if(visibleNativo(it[j]))return true;}
   var pn=d.querySelectorAll(".js-ajax-cart-panel");for(var k=0;k<pn.length;k++){if(visibleNativo(pn[k]))return true;}
 }catch(e){}return false;}
-function exitoSinDuplicar(t,nativoAntes){
-  if(nativoAntes){toast("Talle "+t+" agregado al carrito.",true);return;}
-  var t1=Date.now(),iv2=setInterval(function(){
-    if(avisoNativoVisible()){clearInterval(iv2);clearTimeout(toast._t);TOAST.classList.remove("pa-show");}
-    else if(Date.now()-t1>1500){clearInterval(iv2);toast("Talle "+t+" agregado al carrito.",true);}
-  },100);
+/* v0.1.8 · vigilancia del aviso nativo para UN agregado.
+   Se instala antes del clic y marca "fresco" cuando, después del clic, el tema muestra su aviso o renueva el que ya estaba
+   en pantalla (cambia el producto, la cantidad o vuelve a mostrarlo). Así no importa cuánto tarde ni si había un aviso previo.
+   Cada agregado nuevo cancela la vigilancia del anterior. */
+var VIG=null;
+function vigilarNativo(){
+  if(VIG)VIG.fin();
+  var v={fresco:false,antes:avisoNativoVisible(),alVer:null,mo:null,tt:null};
+  var nodos=[].slice.call(d.querySelectorAll(".js-alert-added-to-cart,.js-ajax-cart-panel"));
+  v.hay=nodos.length>0;
+  v.fin=function(){try{if(v.mo)v.mo.disconnect();}catch(e){}clearTimeout(v.tt);v.alVer=null;if(VIG===v)VIG=null;};
+  if(v.hay&&w.MutationObserver){
+    v.mo=new MutationObserver(function(){if(avisoNativoVisible()){v.fresco=true;if(v.alVer)v.alVer();}});
+    for(var i=0;i<nodos.length;i++)v.mo.observe(nodos[i],{attributes:true,attributeFilter:["class","style","hidden","aria-hidden"],childList:true,subtree:true,characterData:true});
+    v.tt=setTimeout(v.fin,AVISO_VIGILANCIA);
+  }
+  VIG=v;return v;
+}
+var AVISO_ESPERA=4000,AVISO_VIGILANCIA=15000;
+function ocultarPropio(){clearTimeout(toast._t);TOAST.classList.remove("pa-show");}
+function exitoSinDuplicar(t,v){
+  /* 1) El tema ya confirmó este agregado: no se suma otro aviso. */
+  if(v.fresco||(!v.antes&&avisoNativoVisible())){ocultarPropio();v.fin();return;}
+  /* 2) El tema no tiene aviso nativo (sin carrito rápido) o el navegador no permite vigilarlo: aviso propio. */
+  if(!v.hay||!v.mo){toast("Talle "+t+" agregado al carrito.",true);v.fin();return;}
+  /* 3) Se espera el aviso nativo de ESTE clic, con el «Agregando…» en pantalla. */
+  var listo=false,tt;
+  v.alVer=function(){if(listo)return;listo=true;clearTimeout(tt);ocultarPropio();v.fin();};
+  tt=setTimeout(function(){if(listo)return;listo=true;
+    /* Si sigue visible un aviso nativo (aunque no se haya renovado), no se agrega otro encima. */
+    if(avisoNativoVisible()){ocultarPropio();v.fin();return;}
+    toast("Talle "+t+" agregado al carrito.",true);
+    /* Si el aviso nativo llega igual después, se retira el propio para que quede una sola confirmación. */
+    v.alVer=function(){ocultarPropio();v.fin();};
+  },AVISO_ESPERA);
 }
 function toast(t,carrito){TOAST.textContent=t;
   if(carrito){var sp=d.createElement("span");sp.className="pa-toast-a";var v=d.createElement("a");v.href="/comprar/";v.textContent="Ver carrito";var s2=d.createElement("button");s2.type="button";s2.textContent="Seguir comprando";s2.addEventListener("click",function(){TOAST.classList.remove("pa-show");});sp.appendChild(v);sp.appendChild(s2);TOAST.appendChild(sp);}
