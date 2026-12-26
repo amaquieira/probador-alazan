@@ -35,7 +35,9 @@ function evaluar(c,h){var a=talleCintura(c),b=talleCadera(h);
  }
 /* @@REGLAS-FIN */
 /* @@PARSE-INICIO */
-function parse(v){v=String(v).trim().replace(",",".");if(v==="")return {e:"vacio"};var n=Number(v);if(!isFinite(n))return {e:"nan"};
+function parse(v){v=String(v).trim().replace(",",".");if(v==="")return {e:"vacio"};
+  /* v0.1.9 · solo números comunes: «1e2» o «0x4A» se rechazan en vez de leerse como 100 o 74 */
+  if(!/^-?\d+(\.\d*)?$/.test(v))return {e:"nan"};var n=Number(v);if(!isFinite(n))return {e:"nan"};
   if(n<40||n>200)return {e:"rango",n:n};return {n:Math.round(n*10)/10};}
 /* @@PARSE-FIN */
 return {evaluar:evaluar,siguienteMasHolgado:siguienteMasHolgado,parse:parse,fila:fila,idxTalle:idxTalle,FAMILIA:FAMILIA};
