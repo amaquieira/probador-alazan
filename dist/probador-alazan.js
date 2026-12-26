@@ -257,7 +257,7 @@ var TITLES={welcome:"Probador Alazán",table:"Tabla de talles",measure:"Probador
 
 /* ===== Accesos ===== */
 var LBL_ACC=CFG.calculo?'Encontrá tu talle':'Ver tabla de talles';
-var HINT_ACC=CFG.calculo?'Probador Alazán<span class="pa-hint-x"> · Te ayudamos a elegir</span>':'Cintura, cadera y largo';
+var HINT_ACC=CFG.calculo?'Probador Alazán<span class="pa-hint-x"> · Te ayudamos a elegir</span>':'En centímetros';
 function accSuperior(){
   var div=d.createElement("div");div.className="pa-acc";div.setAttribute("data-pa-acc","superior");
   div.innerHTML='<button type="button" class="pa-acc-a" data-pa-open="superior" aria-haspopup="dialog">'+ICON_RULER+'<span class="pa-u" data-albl>'+LBL_ACC+'</span><span class="pa-hint" data-ahint>'+HINT_ACC+'</span>'+ICON_CHEV+'</button>';
