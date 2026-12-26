@@ -489,7 +489,7 @@ function waBase(){var p=P.modelo+(P.color?" "+P.color:"");return {base:"¡Hola! 
 function medidasTxt(){var t="cintura "+S.cin+" cm, cadera "+S.cad+" cm";var l=($("#pa-lar").value||"").trim();if(l)t+=", largo total "+l.replace(",",".")+" cm";return t;}
 function buildMsg(){var W=waBase(),m=(S.waMode==="consulta"?W.consulta:W.base);if(S.res&&S.res.tipo==="A"&&S.waMode==="consulta")m+=" El probador me sugirió el talle "+S.res.talle+".";if(S.consent&&S.cin&&S.cad)m+="\n\nMis medidas: "+medidasTxt()+".";return m;}
 function whatsappUrl(){var message=$("#pa-msg").value.trim();return "https://wa.me/"+CFG.waNumero+"?text="+encodeURIComponent(message||waBase().base);}
-function prepWA(){var has=!!(S.cin&&S.cad&&S.res);$("#pa-chkwrap").style.display=has?"flex":"none";$("#pa-chknote").hidden=!has;
+function prepWA(){var has=!!(S.cin&&S.cad&&S.res);$("#pa-chkwrap").style.setProperty("display",has?"flex":"none","important");$("#pa-chknote").hidden=!has;
   var custom=S.waMode!=="consulta";$("#pa-wafree").hidden=!custom;$("#pa-waneed").hidden=!custom;$("#pa-flar").hidden=!custom;
   $("#pa-h-wa").textContent=custom?"Tu pedido a medida":"Consultanos por WhatsApp";$("#pa-title").textContent=custom?"Pedido a medida":"WhatsApp";
   $("#pa-chktxt").textContent=has?("Sumar mis medidas al mensaje ("+medidasTxt()+")"):"";
